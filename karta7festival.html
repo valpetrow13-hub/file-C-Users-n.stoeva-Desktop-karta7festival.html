@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дигитална карта на фолклорен фестивал : В подножието на "Асара"</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <style>
+        /* Пълно подсигуряване на размерите на екрана */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            background-color: #fdfbf7;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            overflow: hidden; /* Спира скролването на целия сайт */
+        }
+
+        /* Ползваме CSS Grid - това гарантира, че картата НЯМА да се свие до 0 пиксела */
+        body {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+        }
+
+        /* Стилна Фолклорна Заглавна Лента */
+        #header {
+            background-color: #8B0000; /* Традиционно шевично червено */
+            color: #FFFDD0; /* Слонова кост */
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            border-bottom: 5px double #D4AF37; /* Златист кант */
+        }
+
+        #header h1 {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6);
+            color: #FFFDD0;
+        }
+
+        #header h2 {
+            margin: 8px 0 0;
+            font-size: 0.95em;
+            font-weight: normal;
+            font-style: italic;
+            color: #D4AF37; /* Златисто */
+            line-height: 1.4;
+        }
+
+        /* Картата ЗАДЪЛЖИТЕЛНО заема 100% от оставащото пространство */
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Стилни Поп-ъп прозорци */
+        .leaflet-popup-content-wrapper {
+            background-color: #FFFDF0;
+            border: 2px solid #8B0000;
+            border-radius: 6px;
+            font-family: 'Georgia', serif;
+        }
+        .leaflet-popup-content b {
+            color: #8B0000;
+            font-size: 1.1em;
+        }
+
+        /* СТИЛ ЗА ВГРАДЕНАТА ЛЕГЕНДА (Долу вдясно) */
+        .legend {
+            background: #FFFDF0; 
+            border: 2px solid #8B0000;
+            border-top: 5px solid #8B0000;
+            padding: 10px 12px;
+            line-height: 1.7em;
+            color: #2c3e50;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'Georgia', serif;
+            max-width: 280px;
+        }
+        .legend h4 {
+            margin: 0 0 6px;
+            color: #8B0000;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            border-bottom: 2px dashed #D4AF37;
+            padding-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .legend i {
+            width: 12px;
+            height: 12px;
+            float: left;
+            margin-right: 8px;
+            margin-top: 4px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.3);
+        }
+
+        /* Оптимизация за малки екрани (телефони) */
+        @media (max-width: 600px) {
+            #header h1 { font-size: 1.2em; }
+            #header h2 { font-size: 0.8em; }
+            .legend { font-size: 11px; max-width: 200px; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>Дигитална карта на фолклорен фестивал: В подножието на „Асара“</h1>
+        <h2>С международно участие под патронажа на президента на република България - Илияна Йотова</h2>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script>
+        // Координати за центриране на картата около фестивалната зона
+        var mapCenterLat = 42.63000;
+        var mapCenterLng = 25.79150;
+        var defaultZoom = 17;
+
+        // Инициализация на картата
+        var map = L.map('map', { zoomControl: false }).setView([mapCenterLat, mapCenterLng], defaultZoom);
+        
+        // Бутони за управление на приближението (горе вдясно)
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        // Зареждане на географската основа (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        // --- СПИСЪК С ВСИЧКИ ОБЕКТИ И КООРДИНАТИ ---
+        var locations = [
+            { name: "Народно читалище „Васил Левски“", lat: 42.63013583744673, lng: 25.788020470560078, type: 'culture' },
+            { name: "Паркинг Автобуси", lat: 42.62974391010106, lng: 25.78895060496147, type: 'parking' },
+            { name: "Паркинг Автобуси (Резервен)", lat: 42.62883631332298, lng: 25.788917411, type: 'parking' },
+            { name: "Паркинг Гости Фестивал", lat: 42.628981110135065, lng: 25.79016048297244, type: 'parking' },
+            { name: "Паркинг за Гости на Фестивала", lat: 42.63090193369436, lng: 25.79068940102978, type: 'parking' },
+            { name: "Паркоместа „Занаяти“", lat: 42.630421915907874, lng: 25.79331051353626, type: 'parking' },
+            { name: "Служебен паркинг", lat: 42.63033272490157, lng: 25.79192136482974, type: 'parking' },
+            { name: "Главна Сцена", lat: 42.62993747118236, lng: 25.79264743448448, type: 'main' },
+            { name: "Информация", lat: 42.629874321796386, lng: 25.792467726480986, type: 'main' },
+            { name: "ВИП Гости", lat: 42.629972992683825, lng: 25.792419446718853, type: 'guests' },
+            { name: "Официални Гости", lat: 42.63004995586743, lng: 25.792347027075653, type: 'guests' },
+            { name: "Места за зрители", lat: 42.63006376976213, lng: 25.79256428600525, type: 'guests' },
+            { name: "Озвучаване и водещ", lat: 42.63001640782475, lng: 25.792926384221243, type: 'guests' },
+            { name: "Палата „България“ - Етнокът", lat: 42.630115078486945, lng: 25.79293979526628, type: 'culture' },
+            { name: "Занаяти", lat: 42.63050553832283, lng: 25.7926956303066, type: 'culture' },
+            { name: "Фото будка", lat: 42.629994700263815, lng: 25.791920555844143, type: 'culture' },
+            { name: "WC (Зона 1)", lat: 42.62938527539614, lng: 25.791061606299216, type: 'service' },
+            { name: "WC (Зона 2)", lat: 42.630711792813486, lng: 25.79218945981619, type: 'service' },
+            { name: "WC (Зона 3 - Нова)", lat: 42.62984026207121, lng: 25.79255567133451, type: 'service' },
+            { name: "ЗОНА ЗА ХРАНЕНЕ", lat: 42.62932072431459, lng: 25.791396603905987, type: 'food' },
+            { name: "Място за преобличане", lat: 42.630650395209486, lng: 25.7919334177122, type: 'service' }
+        ];
+
+        // --- ФОЛКЛОРНО ЦВЕТНО КОДИРАНЕ НА МАРКЕРИТЕ ---
+        function getFolkStyle(type) {
+            switch(type) {
+                case 'main':     return { color: '#8B0000', fillColor: '#FF0000', fillOpacity: 0.7, radius: 11, weight: 3 }; 
+                case 'culture':  return { color: '#B8860B', fillColor: '#D4AF37', fillOpacity: 0.6, radius: 9, weight: 2 };  
+                case 'parking':  return { color: '#1E4620', fillColor: '#2E7D32', fillOpacity: 0.6, radius: 8, weight: 2 };  
+                case 'food':     return { color: '#D35400', fillColor: '#E67E22', fillOpacity: 0.7, radius: 10, weight: 2 }; 
+                case 'guests':   return { color: '#005A9C', fillColor: '#3498DB', fillOpacity: 0.6, radius: 8, weight: 2 };  
+                case 'service':  return { color: '#5D4037', fillColor: '#8D6E63', fillOpacity: 0.6, radius: 7, weight: 2 };  
+                default:         return { color: '#000000', fillColor: '#FFFFFF', fillOpacity: 0.5, radius: 7, weight: 2 };
+            }
+        }
+
+        // Поставяне на маркерите
+        locations.forEach(function(loc) {
+            var folkStyle = getFolkStyle(loc.type);
+            
+            L.circleMarker([loc.lat, loc.lng], folkStyle)
+                .addTo(map)
+                .bindPopup("<b>" + loc.name + "</b><br>Фолклорен фестивал „В подножието на Асара“");
+        });
+
+        // --- ДИНАМИЧНО СЪЗДАВАНЕ НА ЛЕГЕНДАТА ---
+        var legend = L.control({position: 'bottomright'});
+
+        legend.onAdd = function (map) {
+            var div = L.DomUtil.create('div', 'legend');
+            
+            div.innerHTML += '<h4>Фестивална Легенда</h4>';
+            div.innerHTML += '<i style="background: #FF0000; border-color: #8B0000"></i> Сцена и Информация<br>';
+            div.innerHTML += '<i style="background: #D4AF37; border-color: #B8860B"></i> Читалище, Етнокът & Занаяти<br>';
+            div.innerHTML += '<i style="background: #2E7D32; border-color: #1E4620"></i> Всички Паркинги<br>';
+            div.innerHTML += '<i style="background: #E67E22; border-color: #D35400"></i> Зона за хранене<br>';
+            div.innerHTML += '<i style="background: #3498DB; border-color: #005A9C"></i> Гости, Зрители & Водещ<br>';
+            div.innerHTML += '<i style="background: #8D6E63; border-color: #5D4037"></i> Санитарни зони (WC) & Шатри<br>';
+            
+            return div;
+        };
+
+        legend.addTo(map);
+
+    </script>
+</body>
+</html>
